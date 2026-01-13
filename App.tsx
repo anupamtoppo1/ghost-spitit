@@ -4,6 +4,7 @@ import { GameState, PlayerProfile } from './types';
 import { LEVELS, CHARACTERS, WEAPONS, SKILLS, CANVAS_WIDTH } from './constants';
 import { audioService } from './audioService';
 import GameEngine from './GameEngine';
+import { GoogleGenAI } from "@google/genai";
 
 const INITIAL_PROFILE: PlayerProfile = {
   name: '',
@@ -23,6 +24,7 @@ const App: React.FC = () => {
   const [gameState, setGameState] = useState<GameState>('INTRO');
   const [profile, setProfile] = useState<PlayerProfile>(INITIAL_PROFILE);
   const [isPaused, setIsPaused] = useState(false);
+  const [guideMessage, setGuideMessage] = useState<string>("Namaste dost! Main hoon Spirit Guide. Spirit world mein welcome! Bhoot pakdo bhai!");
 
   // Load persistence
   useEffect(() => {
@@ -38,6 +40,30 @@ const App: React.FC = () => {
       localStorage.setItem('spirit_hunter_save', JSON.stringify(profile));
     }
   }, [profile]);
+
+  // Use Gemini to fetch a personalized welcoming message when the game starts
+  useEffect(() => {
+    if (gameState === 'INTRO') {
+      const fetchGuideMsg = async () => {
+        try {
+          const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+          const response = await ai.models.generateContent({
+            model: 'gemini-3-flash-preview',
+            contents: 'Say a short, welcoming, and slightly spooky intro message in Hinglish (Hindi + English) as a Spirit Guide for a ghost hunter game.',
+            config: {
+              systemInstruction: 'You are a wise and friendly Indian Spirit Guide who speaks in a mix of Hindi and English. Keep it under 20 words.',
+            }
+          });
+          if (response.text) {
+            setGuideMessage(response.text);
+          }
+        } catch (e) {
+          console.error("Gemini Guide Fetch Error:", e);
+        }
+      };
+      fetchGuideMsg();
+    }
+  }, [gameState]);
 
   const handleStartGame = () => {
     audioService.init();
@@ -92,9 +118,8 @@ const App: React.FC = () => {
                <span className="text-4xl">👻</span>
             </div>
             <h1 className="text-xl mb-4 text-blue-300">Spirit Guide:</h1>
-            <p className="text-sm mb-8 leading-loose">
-              "Namaste dost! Main hoon Spirit Guide.<br/>
-              Spirit world mein welcome! Bhoot pakdo bhai!"
+            <p className="text-sm mb-8 leading-loose whitespace-pre-wrap italic">
+              "{guideMessage}"
             </p>
             <button 
               onClick={handleStartGame}

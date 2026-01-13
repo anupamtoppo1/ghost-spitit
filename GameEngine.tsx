@@ -20,7 +20,10 @@ const GameEngine: React.FC<GameEngineProps> = ({
   isPaused 
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const requestRef = useRef<number>();
+  
+  // Fixed: useRef<number>() expected 1 argument (initial value).
+  // Initialized with undefined and updated type to number | undefined to satisfy TypeScript.
+  const requestRef = useRef<number | undefined>(undefined);
   
   // Game State Refs (to avoid closures in loop)
   const playerRef = useRef({
@@ -263,7 +266,8 @@ const GameEngine: React.FC<GameEngineProps> = ({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
-      if (requestRef.current) cancelAnimationFrame(requestRef.current);
+      // Added safety check for cancelAnimationFrame
+      if (requestRef.current !== undefined) cancelAnimationFrame(requestRef.current);
     };
   }, [update]);
 
